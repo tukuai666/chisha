@@ -1,0 +1,3122 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>吃啥 · 菜品录入</title>
+<style>:root {
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.6);
+  --label-3: rgba(60, 60, 67, 0.3);
+  --sep: rgba(60, 60, 67, 0.2);
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-2: rgba(118, 118, 128, 0.07);
+  --blue: #007AFF;
+  --blue-soft: rgba(0, 122, 255, 0.12);
+  --blue-ink: #0A4FA8;
+  --red: #FF3B30;
+  --red-ink: #B3261E;
+  --orange: #FF9500;
+  --orange-ink: #8A5300;
+  --radius-card: 10px;
+  --radius-ctl: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { -webkit-appearance: none; }
+
+/* ---------- 顶部导航 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(242, 242, 247, 0.82);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--sep);
+}
+.topbar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 10px 16px 0;
+}
+.app-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--label);
+}
+.app-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.viewnav {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+}
+
+/* iOS 分段控件 */
+.segmented, .tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--fill);
+  border-radius: 9px;
+}
+.viewtab, .tab {
+  flex: 1;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .16s ease, box-shadow .16s ease;
+}
+.viewtab[aria-selected="true"], .tab[aria-selected="true"] {
+  background: var(--card);
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+/* ---------- 布局 ---------- */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px calc(48px + env(safe-area-inset-bottom));
+}
+.view { display: grid; gap: 16px; }
+.view[hidden] { display: none; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--label);
+}
+.card-hint {
+  font-size: 13px;
+  color: var(--label-2);
+  margin-left: auto;
+}
+
+/* ---------- 表单分组（iOS 行式） ---------- */
+.group {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.group:last-of-type { margin-bottom: 0; }
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.row-label {
+  flex: 0 0 auto;
+  font-size: 17px;
+  color: var(--label);
+}
+.row-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 12px 0;
+  font-size: 17px;
+  text-align: right;
+  color: var(--label);
+  outline: none;
+}
+.row-input::placeholder { color: var(--label-3); }
+.row-unit {
+  flex: 0 0 auto;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.row-select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 12px 0;
+  font-size: 17px;
+  text-align: right;
+  color: var(--label);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.spicy-group { display: flex; gap: 6px; }
+.spicy-opt {
+  flex: 1;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 15px;
+  color: var(--label);
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}
+.spicy-opt[aria-pressed="true"] {
+  background: var(--blue);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .12s ease, transform .08s ease;
+}
+.btn:active { transform: scale(.985); opacity: .82; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn-primary { background: var(--blue); color: #FFFFFF; }
+.btn-plain { background: transparent; color: var(--blue); font-weight: 500; }
+.btn-danger { background: transparent; color: var(--red); font-weight: 500; }
+.btn-ghost { background: transparent; color: var(--blue); font-weight: 500; }
+.btn-sm {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 500;
+}
+.btn-sm.btn-ghost { background: var(--fill); color: var(--blue); }
+.btn-sm.btn-danger { background: var(--fill); color: var(--red); }
+.btn-block { width: 100%; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.actions .spacer { flex: 1; }
+
+/* ---------- 提示条 ---------- */
+.notice {
+  display: none;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-ctl);
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.notice[data-kind="ok"] { display: block; background: var(--blue-soft); color: var(--blue-ink); }
+.notice[data-kind="err"] { display: block; background: rgba(255, 59, 48, 0.12); color: var(--red-ink); }
+.notice[data-kind="warn"] { display: block; background: rgba(255, 149, 0, 0.14); color: var(--orange-ink); }
+
+/* ---------- 输入控件 ---------- */
+.search {
+  flex: 1;
+  min-width: 120px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-ctl);
+  background: var(--fill);
+  font-size: 16px;
+  color: var(--label);
+  outline: none;
+}
+.search::placeholder { color: var(--label-2); }
+.search:focus { background: rgba(118, 118, 128, 0.16); }
+
+.textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--label);
+  resize: vertical;
+  outline: none;
+}
+.textarea::placeholder { color: var(--label-3); }
+
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.format-help {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--fill-2);
+  border-radius: var(--radius-ctl);
+  font-size: 13px;
+  color: var(--label-2);
+  line-height: 1.75;
+}
+.format-help b { color: var(--label); font-weight: 600; }
+.code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--fill);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--label);
+}
+
+/* ---------- 空状态 ---------- */
+.empty {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--label-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.empty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--label);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ---------- 菜品列表 ---------- */
+.canteen-group { margin-bottom: 18px; }
+.canteen-group:last-child { margin-bottom: 0; }
+.canteen-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label-2);
+  letter-spacing: 0.2px;
+}
+.canteen-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dish-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 2px;
+}
+.dish-row + .dish-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.dish-main { flex: 1; min-width: 0; }
+.dish-name {
+  font-size: 17px;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-price {
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dish-price::before {
+  content: "¥";
+  margin-right: 1px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--label-2);
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag-spicy { background: rgba(255, 59, 48, 0.12); color: var(--red-ink); }
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label-3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.icon-btn:hover { background: rgba(255, 59, 48, 0.1); color: var(--red); }
+
+/* ---------- 推荐 ---------- */
+.field-row { margin-bottom: 18px; }
+.field-row:last-of-type { margin-bottom: 0; }
+.label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}
+.chip[aria-pressed="true"] {
+  background: var(--blue);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.rec-list { display: grid; gap: 10px; }
+.rec-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-2);
+  animation: recIn .26s ease both;
+}
+.rec-card[data-first="true"] { background: var(--blue-soft); }
+@keyframes recIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.rec-rank {
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.rec-card[data-first="true"] .rec-rank {
+  color: var(--blue);
+  font-weight: 600;
+}
+.rec-top { display: flex; align-items: flex-start; gap: 12px; }
+.rec-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+.rec-where {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.rec-price {
+  margin-left: auto;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rec-price::before {
+  content: "¥";
+  margin-right: 1px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--label-2);
+}
+.rec-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.reason {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--label-2);
+  font-size: 12px;
+}
+.rec-card[data-first="true"] .reason {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--blue-ink);
+}
+
+/* ---------- 转盘 ---------- */
+.wheel-wrap { display: grid; justify-items: center; gap: 16px; }
+.wheel-stage {
+  position: relative;
+  width: min(300px, 74vw);
+  aspect-ratio: 1 / 1;
+}
+.wheel-stage canvas { display: block; width: 100%; height: 100%; }
+.wheel-pointer {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 19px solid #1C1C1E;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+  z-index: 2;
+}
+.wheel-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+.wheel-result {
+  min-height: 62px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.wheel-result-name {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--label);
+  animation: popIn .28s ease both;
+}
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(.92); }
+  60% { transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.wheel-result-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+
+.wheel-tags { display: flex; flex-wrap: wrap; gap: 8px; min-height: 32px; }
+.wheel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border-radius: 15px;
+  background: var(--fill);
+  font-size: 14px;
+}
+.wheel-tag button {
+  border: 0;
+  background: transparent;
+  color: var(--label-3);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 3px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.wheel-tag button:hover { color: var(--red); }
+
+.picker {
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 10px;
+  background: var(--fill-2);
+  border-radius: var(--radius-ctl);
+}
+.picker-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.picker-row + .picker-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.picker-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.picker-meta { font-size: 13px; color: var(--label-2); white-space: nowrap; }
+.picker-add {
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--blue);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.picker-add:disabled { background: var(--fill); color: var(--label-2); cursor: default; }
+
+/* ---------- 拍照 ---------- */
+.cam-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--label-2);
+  line-height: 1.5;
+}
+.shot-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 168px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-2);
+  overflow: hidden;
+}
+.shot-wrap img {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+}
+.shot-empty {
+  padding: 26px 16px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label);
+}
+.shot-empty span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--label-2);
+}
+.cam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.cam-actions .btn { flex: 1 1 96px; min-width: 96px; padding: 0 14px; }
+
+.cand-head {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.cand-list {
+  background: var(--fill-2);
+  border-radius: var(--radius-ctl);
+  overflow: hidden;
+}
+.cand-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.cand-row + .cand-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.cand-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.cand-main { flex: 1; min-width: 0; }
+.cand-name {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cand-meta {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.cand-tag { flex: 0 0 auto; }
+
+.calorie {
+  background: var(--blue-soft);
+  border-radius: var(--radius-ctl);
+  padding: 14px 16px;
+}
+.calorie-top { display: flex; align-items: flex-start; gap: 12px; }
+.calorie-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+.calorie-portion {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.calorie-kcal {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+.calorie-kcal b {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.calorie-kcal span {
+  margin-left: 2px;
+  font-size: 12px;
+  color: var(--label-2);
+}
+.calorie-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.metric {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.74);
+  text-align: center;
+}
+.metric b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.metric span { font-size: 12px; color: var(--label-2); }
+.calorie-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--label-2);
+}
+.model-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.model-list .chip { font-size: 13px; height: 30px; padding: 0 11px; }
+
+/* ---------- 同步码 ---------- */
+.sync-box {
+  min-height: 92px;
+  margin-top: 12px;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+@media (max-width: 560px) {
+  .viewtab { font-size: 12.5px; }
+  main { padding: 12px 12px calc(40px + env(safe-area-inset-bottom)); }
+  .topbar-inner { padding: 8px 12px 0; }
+  .viewnav { padding: 8px 12px 10px; }
+  .card { padding: 14px; }
+  .dish-row .tag-cell { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <h1 class="app-title">吃啥</h1>
+    <p class="app-sub"><span id="statDish">0</span> 道菜 · <span id="statCanteen">0</span> 个食堂 · 均价 <span id="statAvg">—</span></p>
+  </div>
+  <nav class="viewnav" role="tablist">
+    <div class="segmented">
+      <button class="viewtab" role="tab" data-view="entry" aria-selected="true">录入</button>
+      <button class="viewtab" role="tab" data-view="recommend" aria-selected="false">推荐</button>
+      <button class="viewtab" role="tab" data-view="wheel" aria-selected="false">转盘</button>
+      <button class="viewtab" role="tab" data-view="photo" aria-selected="false">拍照</button>
+    </div>
+  </nav>
+</div>
+
+<main>
+<div id="viewEntry" class="view">
+  <!-- 备份与跨设备同步（默认收起） -->
+  <section class="card" id="syncCard">
+    <div class="card-head">
+      <h2 class="card-title">备份 · 换设备</h2>
+      <span class="card-hint" id="syncHint"></span>
+      <button class="btn btn-sm btn-ghost" id="btnSyncToggle" aria-expanded="false">展开</button>
+    </div>
+
+    <div id="syncBody" hidden>
+      <p class="cam-tip">菜品默认只存在这台设备的浏览器里。换设备时生成同步码，或把分享链接发到新设备打开，菜单就能搬过去。</p>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnMakeSync">生成同步码</button>
+        <button class="btn btn-ghost" id="btnCopySync">复制同步码</button>
+        <button class="btn btn-ghost" id="btnCopyLink">复制分享链接</button>
+      </div>
+
+      <textarea class="textarea sync-box" id="syncBox" spellcheck="false" placeholder="点「生成同步码」；或把另一台设备上的同步码粘贴到这里"></textarea>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnSyncMerge">合并导入</button>
+        <button class="btn btn-ghost" id="btnSyncReplace">覆盖恢复</button>
+      </div>
+      <div class="notice" id="noticeSync"></div>
+    </div>
+  </section>
+
+  <!-- 录入 -->
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-mode="single">单条录入</button>
+      <button class="tab" role="tab" aria-selected="false" data-mode="batch">批量粘贴</button>
+    </div>
+
+    <!-- 单条 -->
+    <div id="panelSingle">
+      <div class="group">
+        <div class="row">
+          <label class="row-label" for="fCanteen">食堂</label>
+          <input class="row-input" id="fCanteen" list="canteenList" placeholder="一食堂" value="一食堂">
+          <datalist id="canteenList"></datalist>
+        </div>
+        <div class="row">
+          <label class="row-label" for="fWindow">窗口</label>
+          <input class="row-input" id="fWindow" placeholder="选填">
+        </div>
+        <div class="row">
+          <label class="row-label" for="fName">菜名</label>
+          <input class="row-input" id="fName" placeholder="黄焖鸡米饭">
+        </div>
+        <div class="row">
+          <label class="row-label" for="fPrice">价格</label>
+          <input class="row-input" id="fPrice" type="number" inputmode="decimal" min="0" step="0.5" placeholder="14">
+          <span class="row-unit">元</span>
+        </div>
+        <div class="row">
+          <label class="row-label" for="fKind">类型</label>
+          <select class="row-select" id="fKind">
+            <option>荤菜</option>
+            <option>素菜</option>
+            <option>主食</option>
+            <option>汤</option>
+            <option>小吃</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row stacked">
+          <span class="row-label">辣度</span>
+          <div class="spicy-group" id="spicyGroup">
+            <button class="spicy-opt" type="button" data-spicy="0" aria-pressed="true">不辣</button>
+            <button class="spicy-opt" type="button" data-spicy="1" aria-pressed="false">微辣</button>
+            <button class="spicy-opt" type="button" data-spicy="2" aria-pressed="false">中辣</button>
+            <button class="spicy-opt" type="button" data-spicy="3" aria-pressed="false">重辣</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="row-label" for="fWalk">步行</label>
+          <input class="row-input" id="fWalk" type="number" inputmode="numeric" min="0" step="1" placeholder="6" value="6">
+          <span class="row-unit">分钟</span>
+        </div>
+        <div class="row">
+          <label class="row-label" for="fServe">出餐</label>
+          <input class="row-input" id="fServe" type="number" inputmode="numeric" min="0" step="1" placeholder="5" value="5">
+          <span class="row-unit">分钟</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary btn-block" id="btnAdd">添加到菜单</button>
+        <button class="btn btn-plain btn-block" id="btnReset">清空表单</button>
+      </div>
+      <div class="notice" id="noticeSingle"></div>
+    </div>
+
+    <!-- 批量 -->
+    <div id="panelBatch" hidden>
+      <textarea class="textarea" id="batchInput" spellcheck="false" placeholder="一食堂,3号窗口,黄焖鸡米饭,14,不辣,6,5
+一食堂,3号窗口,番茄牛腩饭,13,不辣,6,5
+二食堂,1号窗口,麻辣香锅,18,中辣,9,8
+一食堂,,青菜豆腐汤,3.5,不辣,6,2,汤
+三食堂,2号窗口,红烧肉盖饭,15,不辣,10,6,荤菜"></textarea>
+
+      <div class="format-help">
+        <b>每行一道菜</b>，用逗号或 Tab 分隔，可直接从 Excel 复制粘贴。<br>
+        <b>完整格式：</b><span class="code">食堂,窗口,菜名,价格,辣度,步行分钟,出餐分钟,类型</span><br>
+        <b>最简格式：</b><span class="code">菜名,价格</span>（缺省值自动补齐：一食堂 · 不辣 · 步行 6 分钟 · 出餐 5 分钟）<br>
+        辣度可写 <span class="code">不辣 / 微辣 / 中辣 / 重辣</span>，也可以写 <span class="code">0 1 2 3</span>。
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnImportBatch">解析并导入</button>
+        <button class="btn btn-ghost" id="btnClearBatch">清空</button>
+      </div>
+      <div class="notice" id="noticeBatch"></div>
+    </div>
+  </section>
+
+  <!-- 列表 -->
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">已录入菜品</h2>
+      <span class="card-hint" id="listHint"></span>
+    </div>
+
+    <div class="list-toolbar">
+      <input class="search" id="searchInput" placeholder="搜索菜名 / 食堂 / 窗口">
+      <button class="btn btn-sm btn-ghost" id="btnDemo">载入示例菜单</button>
+      <button class="btn btn-sm btn-ghost" id="btnExport">导出 JSON</button>
+      <button class="btn btn-sm btn-ghost" id="btnImportFile">导入 JSON</button>
+      <button class="btn btn-sm btn-danger" id="btnClearAll">清空全部</button>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </div>
+
+    <div id="dishList"></div>
+  </section>
+</div>
+
+<!-- 推荐 -->
+<div id="viewRecommend" class="view" hidden>
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">现在能吃什么</h2>
+      <span class="card-hint">设几个条件，只给你 3 个</span>
+    </div>
+
+    <div class="field-row">
+      <span class="label">我还有多少时间</span>
+      <div class="chips" id="chipTime">
+        <button class="chip" type="button" data-val="10">10 分钟</button>
+        <button class="chip" type="button" data-val="15">15 分钟</button>
+        <button class="chip" type="button" data-val="20" aria-pressed="true">20 分钟</button>
+        <button class="chip" type="button" data-val="30">30 分钟</button>
+        <button class="chip" type="button" data-val="999">不急</button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <span class="label">预算</span>
+      <div class="chips" id="chipBudget">
+        <button class="chip" type="button" data-val="8">8 元内</button>
+        <button class="chip" type="button" data-val="12">12 元内</button>
+        <button class="chip" type="button" data-val="15" aria-pressed="true">15 元内</button>
+        <button class="chip" type="button" data-val="20">20 元内</button>
+        <button class="chip" type="button" data-val="999">不限</button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <span class="label">辣度</span>
+      <div class="chips" id="chipSpicy">
+        <button class="chip" type="button" data-val="0" aria-pressed="true">一点辣都不行</button>
+        <button class="chip" type="button" data-val="1">微辣可以</button>
+        <button class="chip" type="button" data-val="2">中辣也行</button>
+        <button class="chip" type="button" data-val="3">越辣越好</button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <span class="label">不想吃（可多选）</span>
+      <div class="chips" id="chipKind" data-single="false">
+        <button class="chip" type="button" data-val="荤菜">荤菜</button>
+        <button class="chip" type="button" data-val="素菜">素菜</button>
+        <button class="chip" type="button" data-val="主食">主食</button>
+        <button class="chip" type="button" data-val="汤">汤</button>
+        <button class="chip" type="button" data-val="小吃">小吃</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnShuffle">换一批</button>
+      <button class="btn btn-ghost" id="btnArmShake">开启摇一摇</button>
+    </div>
+    <div class="notice" id="noticeRec"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">就这 3 个</h2>
+      <span class="card-hint" id="recHint"></span>
+    </div>
+    <div class="rec-list" id="recList"></div>
+  </section>
+</div>
+
+<!-- 转盘 -->
+<div id="viewWheel" class="view" hidden>
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">转盘决定</h2>
+      <span class="card-hint">加几道菜，转一下</span>
+    </div>
+
+    <div class="wheel-wrap">
+      <div class="wheel-stage">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheelCanvas" aria-label="菜品转盘"></canvas>
+        <div class="wheel-hub">转</div>
+      </div>
+      <div class="wheel-result" id="wheelResult">
+        <div class="wheel-result-sub">点下面的按钮开始</div>
+      </div>
+      <button class="btn btn-primary" id="btnSpin" style="min-width:168px">转一下</button>
+    </div>
+
+    <div class="notice" id="noticeWheel"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">转盘上有什么</h2>
+      <span class="card-hint" id="wheelCount">0 / 12</span>
+    </div>
+    <div class="wheel-tags" id="wheelTags"></div>
+    <div class="actions">
+      <button class="btn btn-sm btn-ghost" id="btnFillWheel">从菜单随机填满</button>
+      <button class="btn btn-sm btn-ghost" id="btnClearWheel">清空转盘</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">添加菜品</h2>
+      <span class="card-hint">最多 12 项</span>
+    </div>
+    <div class="list-toolbar" style="margin-bottom:0">
+      <input class="search" id="wheelSearch" placeholder="搜索菜单里的菜">
+      <input class="search" id="wheelCustom" placeholder="或自己输入一个名字" style="flex:0 0 168px">
+      <button class="btn btn-sm" id="btnAddCustom">加入</button>
+    </div>
+    <div class="picker" id="wheelPicker"></div>
+  </section>
+</div>
+
+<!-- 拍照 -->
+<div id="viewPhoto" class="view" hidden>
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-cam="menu">拍菜单</button>
+      <button class="tab" role="tab" aria-selected="false" data-cam="dish">拍菜品</button>
+    </div>
+
+    <!-- 拍菜单 -->
+    <div id="panelCamMenu">
+      <p class="cam-tip">对着食堂菜牌拍一张，自动认出菜名、价格和辣度，核对后直接进菜单。识别一般 5–20 秒，带思考的模型会更慢。</p>
+
+      <div class="shot-wrap">
+        <div class="shot-empty" id="menuShotEmpty">还没有照片<span>手机点「拍照」，电脑点「选图」</span></div>
+        <img id="menuShot" alt="菜单照片预览" hidden>
+      </div>
+      <input type="file" id="menuShotInput" accept="image/*" hidden>
+
+      <div class="cam-actions">
+        <button class="btn btn-primary" id="btnMenuCapture">拍照</button>
+        <button class="btn" id="btnMenuPick">选图</button>
+        <button class="btn" id="btnMenuRecognize" disabled>开始识别</button>
+      </div>
+
+      <div class="empty" id="menuGuide" hidden>
+        <strong>先填一下 API Key</strong>
+        识别需要把照片发给你指定的多模态模型。<br>在下面「识别设置」里填好就能用了。
+        <div><button class="btn btn-sm btn-ghost" style="margin-top:12px" data-go-ai>去填 API Key</button></div>
+      </div>
+
+      <div class="notice" id="noticeMenu"></div>
+
+      <div class="group" style="margin-top:16px">
+        <div class="row">
+          <label class="row-label" for="camCanteen">食堂</label>
+          <input class="row-input" id="camCanteen" list="canteenList" value="一食堂" placeholder="一食堂">
+        </div>
+        <div class="row">
+          <label class="row-label" for="camWindow">窗口</label>
+          <input class="row-input" id="camWindow" placeholder="选填">
+        </div>
+      </div>
+
+      <div id="menuResult"></div>
+    </div>
+
+    <!-- 拍菜品 -->
+    <div id="panelCamDish" hidden>
+      <p class="cam-tip">拍一张你要吃的菜，估算这一份的热量和三大营养素。一般 5–20 秒出结果。</p>
+
+      <div class="shot-wrap">
+        <div class="shot-empty" id="dishShotEmpty">还没有照片<span>尽量拍清楚整盘菜</span></div>
+        <img id="dishShot" alt="菜品照片预览" hidden>
+      </div>
+      <input type="file" id="dishShotInput" accept="image/*" hidden>
+
+      <div class="cam-actions">
+        <button class="btn btn-primary" id="btnDishCapture">拍照</button>
+        <button class="btn" id="btnDishPick">选图</button>
+        <button class="btn" id="btnDishCalc" disabled>估算热量</button>
+      </div>
+
+      <div class="empty" id="dishGuide" hidden>
+        <strong>先填一下 API Key</strong>
+        热量估算要靠多模态模型看图。<br>在下面「识别设置」里填好就能用了。
+        <div><button class="btn btn-sm btn-ghost" style="margin-top:12px" data-go-ai>去填 API Key</button></div>
+      </div>
+
+      <div class="notice" id="noticeDish"></div>
+      <div id="dishResult"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">识别设置</h2>
+      <span class="card-hint">只存在本机浏览器</span>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <label class="row-label" for="aiBase">接口地址</label>
+        <input class="row-input" id="aiBase" placeholder="https://api.openai.com/v1">
+      </div>
+      <div class="row">
+        <label class="row-label" for="aiKey">API Key</label>
+        <input class="row-input" id="aiKey" type="password" placeholder="sk-..." autocomplete="off">
+      </div>
+      <div class="row">
+        <label class="row-label" for="aiModel">模型</label>
+        <input class="row-input" id="aiModel" placeholder="gpt-4o-mini">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnSaveAi">保存</button>
+      <button class="btn btn-ghost" id="btnTestAi">测试连接</button>
+      <button class="btn btn-ghost" id="btnListModels">可用模型</button>
+    </div>
+    <div class="model-list" id="modelList"></div>
+    <div class="notice" id="noticeAi"></div>
+
+    <div class="format-help">
+      任何兼容 <b>OpenAI Chat Completions</b> 的多模态服务都能用，地址填到 <span class="code">/v1</span> 为止。<br>
+      看图识别要求模型支持多模态；不确定账户里有哪些模型，点「可用模型」直接查出来点选。<br>
+      Key 只写进这台浏览器的 localStorage，不上传到别处；照片会发给你填的服务商做识别，本地不留存。<br>
+      没填 Key 时两个拍照功能保持禁用，不会编造识别结果。
+    </div>
+  </section>
+</div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "chisha.dishes.v1";
+  var SPICY_NAMES = ["不辣", "微辣", "中辣", "重辣"];
+
+  var dishes = [];
+  var searchTerm = "";
+  var currentSpicy = 0;
+
+  /* ---------- 存储 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dishes));
+    } catch (e) {
+      /* 存储不可用时静默降级，页面仍可用 */
+    }
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ---------- 工具 ---------- */
+  function el(id) { return document.getElementById(id); }
+
+  function esc(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function toNum(v, fallback) {
+    var n = parseFloat(v);
+    return isFinite(n) && n >= 0 ? n : fallback;
+  }
+
+  function toast(node, kind, message) {
+    if (!node) return;
+    if (!message) {
+      node.removeAttribute("data-kind");
+      node.textContent = "";
+      return;
+    }
+    node.setAttribute("data-kind", kind);
+    node.textContent = message;
+    if (kind === "ok") {
+      clearTimeout(node._timer);
+      node._timer = setTimeout(function () { toast(node, null, ""); }, 3200);
+    }
+  }
+
+  function parseSpicy(text) {
+    if (text == null) return 0;
+    var t = String(text).trim();
+    if (t === "") return 0;
+    var idx = SPICY_NAMES.indexOf(t);
+    if (idx >= 0) return idx;
+    var n = parseInt(t, 10);
+    if (isFinite(n) && n >= 0 && n <= 3) return n;
+    return 0;
+  }
+
+  function normalizeDish(raw) {
+    var name = String(raw.name == null ? "" : raw.name).trim();
+    if (!name) return null;
+    return {
+      id: raw.id || uid(),
+      canteen: String(raw.canteen || "一食堂").trim() || "一食堂",
+      win: String(raw.win || "").trim(),
+      name: name,
+      price: toNum(raw.price, 0),
+      spicy: parseSpicy(raw.spicy),
+      walkMin: toNum(raw.walkMin, 6),
+      serveMin: toNum(raw.serveMin, 5),
+      kind: String(raw.kind || "荤菜").trim() || "荤菜"
+    };
+  }
+
+  /* ---------- 单条录入 ---------- */
+  function submitSingle() {
+    var name = el("fName").value.trim();
+    if (!name) {
+      toast(el("noticeSingle"), "err", "菜名不能为空。");
+      el("fName").focus();
+      return;
+    }
+
+    var dish = normalizeDish({
+      canteen: el("fCanteen").value,
+      win: el("fWindow").value,
+      name: name,
+      price: el("fPrice").value,
+      spicy: currentSpicy,
+      walkMin: el("fWalk").value,
+      serveMin: el("fServe").value,
+      kind: el("fKind").value
+    });
+
+    var dup = dishes.filter(function (d) {
+      return d.canteen === dish.canteen && d.win === dish.win && d.name === dish.name;
+    });
+
+    dishes.push(dish);
+    save();
+    render();
+
+    /* 保留食堂和窗口，方便连续录入同一窗口的菜 */
+    el("fName").value = "";
+    el("fPrice").value = "";
+    el("fName").focus();
+
+    if (dup.length > 0) {
+      toast(el("noticeSingle"), "warn", "已添加「" + dish.name + "」，但这个窗口已有同名菜品，注意是否重复。");
+    } else {
+      toast(el("noticeSingle"), "ok", "已添加：" + dish.canteen + (dish.win ? " · " + dish.win : "") + " · " + dish.name);
+    }
+  }
+
+  function resetForm() {
+    el("fName").value = "";
+    el("fPrice").value = "";
+    el("fWindow").value = "";
+    el("fWalk").value = "6";
+    el("fServe").value = "5";
+    el("fKind").value = "荤菜";
+    setSpicy(0);
+    toast(el("noticeSingle"), null, "");
+    el("fName").focus();
+  }
+
+  function setSpicy(level) {
+    currentSpicy = level;
+    Array.prototype.forEach.call(document.querySelectorAll("#spicyGroup .spicy-opt"), function (btn) {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.spicy) === level));
+    });
+  }
+
+  /* ---------- 批量导入 ---------- */
+  function parseBatch(text) {
+    var lines = String(text).split(/\r?\n/);
+    var parsed = [];
+    var errors = [];
+
+    lines.forEach(function (line, i) {
+      var trimmed = line.trim();
+      if (!trimmed) return;
+
+      /* 单个分隔符切分，保留空列（窗口可以留空） */
+      var cols = trimmed.split(/[,，\t|]/).map(function (s) { return s.trim(); });
+
+      /* 定位价格列：第一个能解析成数字的列 */
+      var priceIdx = -1;
+      for (var k = 0; k < cols.length; k++) {
+        if (/^\d+(\.\d+)?$/.test(cols[k])) { priceIdx = k; break; }
+      }
+
+      if (priceIdx < 1) {
+        errors.push("第 " + (i + 1) + " 行：找不到「菜名 + 价格」，已跳过 → " + trimmed);
+        return;
+      }
+
+      var canteen = "一食堂";
+      var win = "";
+      if (priceIdx >= 3) {
+        canteen = cols[priceIdx - 3] || "一食堂";
+        win = cols[priceIdx - 2] || "";
+      } else if (priceIdx === 2) {
+        canteen = cols[0] || "一食堂";
+      }
+
+      var rest = cols.slice(priceIdx + 1);
+      var dish = normalizeDish({
+        canteen: canteen,
+        win: win,
+        name: cols[priceIdx - 1],
+        price: cols[priceIdx],
+        spicy: rest[0],
+        walkMin: rest[1],
+        serveMin: rest[2],
+        kind: rest[3]
+      });
+
+      if (dish) parsed.push(dish);
+      else errors.push("第 " + (i + 1) + " 行：菜名为空，已跳过");
+    });
+
+    return { parsed: parsed, errors: errors };
+  }
+
+  function submitBatch() {
+    var result = parseBatch(el("batchInput").value);
+
+    if (result.parsed.length === 0 && result.errors.length === 0) {
+      toast(el("noticeBatch"), "err", "还没有内容可以导入。");
+      return;
+    }
+
+    if (result.parsed.length > 0) {
+      dishes = dishes.concat(result.parsed);
+      save();
+      render();
+      el("batchInput").value = "";
+    }
+
+    if (result.errors.length > 0) {
+      toast(el("noticeBatch"), "warn",
+        "已导入 " + result.parsed.length + " 道菜，" + result.errors.length + " 行有问题：\n" + result.errors.join("\n"));
+    } else {
+      toast(el("noticeBatch"), "ok", "已导入 " + result.parsed.length + " 道菜。");
+    }
+  }
+
+  /* ---------- 列表渲染 ---------- */
+  function getFiltered() {
+    if (!searchTerm) return dishes;
+    var q = searchTerm.toLowerCase();
+    return dishes.filter(function (d) {
+      return (d.name + " " + d.canteen + " " + d.win + " " + d.kind).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderList() {
+    var box = el("dishList");
+    var list = getFiltered();
+
+    if (dishes.length === 0) {
+      box.innerHTML =
+        '<div class="empty"><strong>还没有菜品</strong>先用上面的表单加一道，或者点「载入示例菜单」看看效果。</div>';
+      el("listHint").textContent = "";
+      return;
+    }
+
+    if (list.length === 0) {
+      box.innerHTML = '<div class="empty">没有匹配「' + esc(searchTerm) + '」的菜品。</div>';
+      el("listHint").textContent = "共 " + dishes.length + " 道";
+      return;
+    }
+
+    /* 按食堂分组，保持录入顺序 */
+    var groups = [];
+    var index = {};
+    list.forEach(function (d) {
+      if (!index[d.canteen]) {
+        index[d.canteen] = { name: d.canteen, items: [] };
+        groups.push(index[d.canteen]);
+      }
+      index[d.canteen].items.push(d);
+    });
+
+    var html = groups.map(function (g) {
+      var rows = g.items.map(function (d) {
+        var spicyTag = d.spicy > 0
+          ? '<span class="tag tag-spicy">' + SPICY_NAMES[d.spicy] + "</span>"
+          : '<span class="tag">不辣</span>';
+        var meta = [];
+        if (d.win) meta.push(esc(d.win));
+        meta.push(esc(d.kind));
+        meta.push("步行 " + d.walkMin + " 分");
+        meta.push("出餐 " + d.serveMin + " 分");
+
+        return (
+          '<div class="dish-row">' +
+            '<div class="dish-main">' +
+              '<div class="dish-name">' + esc(d.name) + "</div>" +
+              '<div class="dish-meta">' + meta.join(" · ") + "</div>" +
+            "</div>" +
+            '<div class="tag-cell">' + spicyTag + "</div>" +
+            '<div class="dish-price">' + formatPrice(d.price) + "</div>" +
+            '<button class="icon-btn" data-del="' + d.id + '" title="删除">×</button>' +
+          "</div>"
+        );
+      }).join("");
+
+      return (
+        '<div class="canteen-group">' +
+          '<div class="canteen-name">' + esc(g.name) +
+            '<span class="canteen-count">' + g.items.length + "</span>" +
+          "</div>" +
+          rows +
+        "</div>"
+      );
+    }).join("");
+
+    box.innerHTML = html;
+    el("listHint").textContent = searchTerm
+      ? "匹配 " + list.length + " / " + dishes.length + " 道"
+      : "共 " + dishes.length + " 道";
+  }
+
+  function formatPrice(p) {
+    var n = Number(p) || 0;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
+  }
+
+  function renderStats() {
+    el("statDish").textContent = dishes.length;
+
+    var canteens = {};
+    var total = 0;
+    dishes.forEach(function (d) {
+      canteens[d.canteen] = true;
+      total += Number(d.price) || 0;
+    });
+
+    el("statCanteen").textContent = Object.keys(canteens).length;
+    el("statAvg").textContent = dishes.length ? "¥" + (total / dishes.length).toFixed(1) : "—";
+  }
+
+  function renderDatalist() {
+    var set = {};
+    dishes.forEach(function (d) { set[d.canteen] = true; });
+    if (Object.keys(set).length === 0) set["一食堂"] = true;
+
+    el("canteenList").innerHTML = Object.keys(set)
+      .map(function (c) { return '<option value="' + esc(c) + '">'; })
+      .join("");
+  }
+
+  function render() {
+    renderStats();
+    renderList();
+    renderDatalist();
+    renderWheelPicker();
+    if (currentView === "recommend") runRecommend();
+  }
+
+  /* ---------- 示例数据 ---------- */
+  var DEMO = [
+    ["一食堂", "1 号窗口", "黄焖鸡米饭", 14, 0, 6, 5, "荤菜"],
+    ["一食堂", "1 号窗口", "番茄牛腩饭", 13, 0, 6, 5, "荤菜"],
+    ["一食堂", "2 号窗口", "青椒肉丝盖饭", 11, 1, 6, 4, "荤菜"],
+    ["一食堂", "2 号窗口", "青菜豆腐汤", 3.5, 0, 6, 2, "汤"],
+    ["一食堂", "3 号窗口", "麻辣香锅", 18, 2, 6, 8, "荤菜"],
+    ["一食堂", "3 号窗口", "香菇滑鸡饭", 12, 0, 6, 5, "荤菜"],
+    ["二食堂", "1 号窗口", "红烧肉盖饭", 15, 0, 9, 6, "荤菜"],
+    ["二食堂", "1 号窗口", "土豆丝盖饭", 8, 1, 9, 4, "素菜"],
+    ["二食堂", "2 号窗口", "牛肉拉面", 13, 1, 9, 7, "主食"],
+    ["二食堂", "2 号窗口", "酸辣粉", 9, 3, 9, 5, "小吃"],
+    ["三食堂", "1 号窗口", "水煮鱼片", 20, 3, 12, 9, "荤菜"],
+    ["三食堂", "1 号窗口", "鸡腿饭", 12, 0, 12, 4, "荤菜"]
+  ].map(function (r) {
+    return normalizeDish({
+      canteen: r[0], win: r[1], name: r[2], price: r[3],
+      spicy: r[4], walkMin: r[5], serveMin: r[6], kind: r[7]
+    });
+  });
+
+  function loadDemo() {
+    var existing = {};
+    dishes.forEach(function (d) { existing[d.canteen + "|" + d.win + "|" + d.name] = true; });
+
+    var added = 0;
+    DEMO.forEach(function (d) {
+      var key = d.canteen + "|" + d.win + "|" + d.name;
+      if (existing[key]) return;
+      existing[key] = true;
+      dishes.push(Object.assign({}, d, { id: uid() }));
+      added++;
+    });
+
+    save();
+    render();
+
+    if (added === 0) {
+      toast(el("noticeSingle"), "warn", "示例菜单已经在里面了，没有重复添加。");
+    } else {
+      toast(el("noticeSingle"), "ok", "已载入示例菜单，新增 " + added + " 道菜。可以直接开始录入了。");
+    }
+  }
+
+  /* ---------- 导入导出 ---------- */
+  function exportJson() {
+    if (dishes.length === 0) {
+      toast(el("noticeSingle"), "err", "还没有菜品可以导出。");
+      return;
+    }
+    var blob = new Blob([JSON.stringify(dishes, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "chisha-dishes-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    toast(el("noticeSingle"), "ok", "已导出 " + dishes.length + " 道菜。");
+  }
+
+  function importJson(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var arr = JSON.parse(String(reader.result));
+        if (!Array.isArray(arr)) throw new Error("not array");
+
+        var cleaned = arr.map(normalizeDish).filter(Boolean);
+        if (cleaned.length === 0) {
+          toast(el("noticeSingle"), "err", "这个文件里没有可用的菜品。");
+          return;
+        }
+
+        dishes = cleaned;
+        save();
+        render();
+        toast(el("noticeSingle"), "ok", "已导入 " + cleaned.length + " 道菜，覆盖原有数据。");
+      } catch (e) {
+        toast(el("noticeSingle"), "err", "文件解析失败，请确认是本工具导出的 JSON。");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------- 同步码 / 分享链接 ---------- */
+  function b64encodeUtf8(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64decodeUtf8(code) {
+    var b = String(code).replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+    while (b.length % 4) b += "=";
+    var bin = atob(b);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeSync() {
+    var payload = {
+      v: 1,
+      t: Date.now(),
+      d: dishes.map(function (d) {
+        return [d.canteen, d.win, d.name, d.price, d.spicy, d.walkMin, d.serveMin, d.kind];
+      })
+    };
+    return b64encodeUtf8(JSON.stringify(payload));
+  }
+
+  function decodeSync(code) {
+    var obj;
+    try {
+      obj = JSON.parse(b64decodeUtf8(code));
+    } catch (e) {
+      throw new Error("同步码读不出来，确认有没有复制完整。");
+    }
+    var arr = obj && obj.d;
+    if (!Array.isArray(arr)) throw new Error("这不是本应用生成的同步码。");
+
+    var list = arr.map(function (r) {
+      if (!Array.isArray(r)) return null;
+      return normalizeDish({
+        canteen: r[0], win: r[1], name: r[2], price: r[3],
+        spicy: r[4], walkMin: r[5], serveMin: r[6], kind: r[7]
+      });
+    }).filter(Boolean);
+
+    if (!list.length) throw new Error("同步码里没有可用菜品。");
+    return list;
+  }
+
+  function shareLink(code) {
+    return location.origin + location.pathname + "#sync=" + code;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) resolve();
+      else reject(new Error("copy"));
+    });
+  }
+
+  function makeSyncCode() {
+    if (dishes.length === 0) {
+      toast(el("noticeSync"), "err", "还没有菜品可同步，先录几道菜。");
+      return "";
+    }
+    var code = encodeSync();
+    el("syncBox").value = code;
+    el("syncHint").textContent = dishes.length + " 道 · " + code.length + " 字符";
+    return code;
+  }
+
+  /* 导入成功后清掉地址里的同步码，避免反复提示；同步码本身留在框里 */
+  function clearSyncHash() {
+    if (!location.hash || location.hash.indexOf("sync=") < 0) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 忽略 */ }
+  }
+
+  function syncMerge() {
+    var code = el("syncBox").value.trim();
+    if (!code) {
+      toast(el("noticeSync"), "warn", "先把同步码粘贴到上面的框里。");
+      return;
+    }
+
+    var list;
+    try { list = decodeSync(code); }
+    catch (err) { toast(el("noticeSync"), "err", err.message); return; }
+
+    var existing = {};
+    dishes.forEach(function (d) { existing[d.canteen + "|" + d.win + "|" + d.name] = true; });
+
+    var added = 0;
+    list.forEach(function (d) {
+      var key = d.canteen + "|" + d.win + "|" + d.name;
+      if (existing[key]) return;
+      existing[key] = true;
+      dishes.push(d);
+      added++;
+    });
+
+    save();
+    render();
+    el("syncHint").textContent = dishes.length + " 道";
+    clearSyncHash();
+
+    var skipped = list.length - added;
+    toast(el("noticeSync"), "ok",
+      "合并完成：新增 " + added + " 道" + (skipped ? "，跳过 " + skipped + " 道重复的" : "") + "。");
+  }
+
+  function syncReplace() {
+    var code = el("syncBox").value.trim();
+    if (!code) {
+      toast(el("noticeSync"), "warn", "先把同步码粘贴到上面的框里。");
+      return;
+    }
+
+    var list;
+    try { list = decodeSync(code); }
+    catch (err) { toast(el("noticeSync"), "err", err.message); return; }
+
+    if (dishes.length > 0 && !confirm("用同步码里的 " + list.length + " 道菜覆盖当前的 " + dishes.length + " 道？")) return;
+
+    dishes = list;
+    save();
+    render();
+    el("syncHint").textContent = dishes.length + " 道";
+    clearSyncHash();
+    toast(el("noticeSync"), "ok", "已恢复 " + list.length + " 道菜。");
+  }
+
+  function setSyncOpen(open) {
+    el("syncBody").hidden = !open;
+    el("btnSyncToggle").textContent = open ? "收起" : "展开";
+    el("btnSyncToggle").setAttribute("aria-expanded", String(open));
+  }
+
+  function bindSync() {
+    el("btnSyncToggle").addEventListener("click", function () {
+      setSyncOpen(el("syncBody").hidden);
+    });
+
+    el("btnMakeSync").addEventListener("click", function () {
+      if (makeSyncCode()) toast(el("noticeSync"), "ok", "同步码已生成，复制到新设备粘贴即可。");
+    });
+
+    el("btnCopySync").addEventListener("click", function () {
+      var code = el("syncBox").value.trim() || makeSyncCode();
+      if (!code) return;
+      copyText(code).then(function () {
+        toast(el("noticeSync"), "ok", "同步码已复制，去新设备的「备份 · 换设备」里粘贴。");
+      }).catch(function () {
+        toast(el("noticeSync"), "warn", "浏览器不让自动复制，手动长按全选复制上面的同步码。");
+      });
+    });
+
+    el("btnCopyLink").addEventListener("click", function () {
+      var code = el("syncBox").value.trim() || makeSyncCode();
+      if (!code) return;
+      copyText(shareLink(code)).then(function () {
+        toast(el("noticeSync"), "ok", "分享链接已复制，在新设备浏览器里打开即可导入。");
+      }).catch(function () {
+        toast(el("noticeSync"), "warn", "浏览器不让自动复制，可以手动复制地址栏里的链接。");
+      });
+    });
+
+    el("btnSyncMerge").addEventListener("click", syncMerge);
+    el("btnSyncReplace").addEventListener("click", syncReplace);
+  }
+
+  /* 打开带 #sync= 的分享链接时，把码填进去并提示 */
+  function checkSyncLink() {
+    var m = /[#&?]sync=([^&]+)/.exec(location.hash || "") || /[?&]sync=([^&]+)/.exec(location.search || "");
+    if (!m) return;
+
+    var code = decodeURIComponent(m[1]);
+    el("syncBox").value = code;
+
+    var n = 0;
+    try { n = decodeSync(code).length; } catch (e) { n = 0; }
+
+    if (n > 0) {
+      el("syncHint").textContent = "待导入 " + n + " 道";
+      setSyncOpen(true);
+      toast(el("noticeSync"), "ok", "这个链接带了 " + n + " 道菜，点「合并导入」或「覆盖恢复」即可。");
+      el("syncCard").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      toast(el("noticeSync"), "err", "链接里的同步码读不出来，可能复制时被截断了。");
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll("#viewEntry .tab"), function (tab) {
+      tab.addEventListener("click", function () {
+        var mode = tab.dataset.mode;
+        Array.prototype.forEach.call(document.querySelectorAll("#viewEntry .tab"), function (t) {
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        el("panelSingle").hidden = mode !== "single";
+        el("panelBatch").hidden = mode !== "batch";
+        if (mode === "single") el("fName").focus();
+        else el("batchInput").focus();
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("#spicyGroup .spicy-opt"), function (btn) {
+      btn.addEventListener("click", function () { setSpicy(Number(btn.dataset.spicy)); });
+    });
+
+    el("btnAdd").addEventListener("click", submitSingle);
+    el("btnReset").addEventListener("click", resetForm);
+    el("btnImportBatch").addEventListener("click", submitBatch);
+    el("btnClearBatch").addEventListener("click", function () {
+      el("batchInput").value = "";
+      toast(el("noticeBatch"), null, "");
+    });
+
+    /* 回车快速提交 */
+    ["fCanteen", "fWindow", "fName", "fPrice", "fWalk", "fServe"].forEach(function (id) {
+      el(id).addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); submitSingle(); }
+      });
+    });
+
+    el("searchInput").addEventListener("input", function (e) {
+      searchTerm = e.target.value.trim();
+      renderList();
+    });
+
+    el("dishList").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-del]");
+      if (!btn) return;
+      var id = btn.dataset.del;
+      var target = dishes.filter(function (d) { return d.id === id; })[0];
+      if (!target) return;
+      if (!confirm("删除「" + target.name + "」？")) return;
+      dishes = dishes.filter(function (d) { return d.id !== id; });
+      save();
+      render();
+    });
+
+    el("btnDemo").addEventListener("click", loadDemo);
+
+    el("btnClearAll").addEventListener("click", function () {
+      if (dishes.length === 0) return;
+      if (!confirm("确定清空全部 " + dishes.length + " 道菜？此操作不可撤销。")) return;
+      dishes = [];
+      save();
+      render();
+      toast(el("noticeSingle"), "ok", "已清空。");
+    });
+
+    el("btnExport").addEventListener("click", exportJson);
+    el("btnImportFile").addEventListener("click", function () { el("fileInput").click(); });
+    el("fileInput").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (file) importJson(file);
+      e.target.value = "";
+    });
+  }
+
+  /* ================= 视图切换 ================= */
+  var currentView = "entry";
+
+  function switchView(view) {
+    currentView = view;
+    Array.prototype.forEach.call(document.querySelectorAll(".viewtab"), function (t) {
+      t.setAttribute("aria-selected", String(t.dataset.view === view));
+    });
+    el("viewEntry").hidden = view !== "entry";
+    el("viewRecommend").hidden = view !== "recommend";
+    el("viewWheel").hidden = view !== "wheel";
+    el("viewPhoto").hidden = view !== "photo";
+
+    if (view === "recommend") runRecommend();
+    if (view === "wheel") {
+      ensureWheelFilled();
+      renderWheelPicker();
+      drawWheel();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ================= 条件选择 ================= */
+  function bindChips(id, onChange) {
+    var box = el(id);
+    if (!box) return;
+    var single = box.dataset.single !== "false";
+    box.addEventListener("click", function (e) {
+      var btn = e.target.closest(".chip");
+      if (!btn || !box.contains(btn)) return;
+      if (single) {
+        Array.prototype.forEach.call(box.querySelectorAll(".chip"), function (c) {
+          c.setAttribute("aria-pressed", String(c === btn));
+        });
+      } else {
+        btn.setAttribute("aria-pressed", String(btn.getAttribute("aria-pressed") !== "true"));
+      }
+      onChange();
+    });
+  }
+
+  function chipValue(id) {
+    var btn = el(id).querySelector('.chip[aria-pressed="true"]');
+    return btn ? Number(btn.dataset.val) : 999;
+  }
+
+  function chipValues(id) {
+    return Array.prototype.filter.call(el(id).querySelectorAll(".chip"), function (c) {
+      return c.getAttribute("aria-pressed") === "true";
+    }).map(function (c) { return c.dataset.val; });
+  }
+
+  /* ================= 推荐 ================= */
+  function runRecommend() {
+    var listBox = el("recList");
+    if (!listBox) return;
+
+    if (dishes.length === 0) {
+      el("recHint").textContent = "";
+      listBox.innerHTML = '<div class="empty"><strong>菜单还是空的</strong>先去「录入」加几道菜，或者点「载入示例菜单」。</div>';
+      return;
+    }
+
+    var time = chipValue("chipTime");
+    var budget = chipValue("chipBudget");
+    var spicyCap = chipValue("chipSpicy");
+    var exclude = chipValues("chipKind");
+
+    var pool = dishes.filter(function (d) {
+      if (exclude.indexOf(d.kind) >= 0) return false;
+      if (budget < 999 && d.price > budget) return false;
+      if (d.walkMin + d.serveMin > time) return false;
+      if (d.spicy > spicyCap) return false;
+      return true;
+    });
+
+    if (pool.length === 0) {
+      el("recHint").textContent = "0 道符合条件";
+      listBox.innerHTML = '<div class="empty"><strong>一个都不剩了</strong>' + esc(emptyReason(time, budget, spicyCap)) + "</div>";
+      return;
+    }
+
+    /* 打分：时间越宽裕越好；价格落在预算六成左右最舒服（太贵吃不起、太便宜吃不饱）；
+       辣度完全匹配加分，差一级折半；最后加一点随机，让「换一批」真的有变化 */
+    var scored = pool.map(function (d) {
+      var remain = time < 999 ? (time - (d.walkMin + d.serveMin)) / time : 0.6;
+      var priceFit = budget < 999 ? Math.abs(d.price / budget - 0.62) : 0.1;
+      var spicyGap = Math.abs(d.spicy - spicyCap);
+      var spicyFit = spicyGap === 0 ? 1 : (spicyGap === 1 ? 0.4 : 0);
+      var score = 20 * Math.max(0, Math.min(1, remain)) - 30 * priceFit + 15 * spicyFit + Math.random() * 12;
+      return { dish: d, score: score };
+    }).sort(function (a, b) { return b.score - a.score; });
+
+    /* 同一食堂最多出 2 个，避免三个推荐挤在一起 */
+    var picked = [];
+    var perCanteen = {};
+    scored.forEach(function (item) {
+      if (picked.length >= 3) return;
+      var c = perCanteen[item.dish.canteen] || 0;
+      if (c >= 2) return;
+      perCanteen[item.dish.canteen] = c + 1;
+      picked.push(item.dish);
+    });
+    scored.forEach(function (item) {
+      if (picked.length >= 3) return;
+      if (picked.indexOf(item.dish) < 0) picked.push(item.dish);
+    });
+
+    el("recHint").textContent = pool.length + " 道符合条件";
+    listBox.innerHTML = picked.map(function (d, i) {
+      return recCard(d, i, time, budget, spicyCap);
+    }).join("");
+  }
+
+  function emptyReason(time, budget, spicyCap) {
+    var fastest = dishes.slice().sort(function (a, b) {
+      return (a.walkMin + a.serveMin) - (b.walkMin + b.serveMin);
+    })[0];
+
+    if (time < 999 && fastest && fastest.walkMin + fastest.serveMin > time) {
+      return "最快的一道也要 " + (fastest.walkMin + fastest.serveMin) + " 分钟（" + fastest.name + "），时间再放宽一点。";
+    }
+    if (budget < 999) {
+      return "预算 " + budget + " 元内没有同时满足时间和辣度的，试试加几块钱。";
+    }
+    return "试试放宽辣度，或者去掉几个「不想吃」。";
+  }
+
+  function recCard(d, i, time, budget, spicyCap) {
+    var total = d.walkMin + d.serveMin;
+    var reasons = [];
+
+    reasons.push(time < 999
+      ? "走动 + 出餐 " + total + " 分，还剩 " + (time - total) + " 分"
+      : "走动 + 出餐 " + total + " 分");
+
+    if (budget < 999) {
+      var left = budget - d.price;
+      reasons.push(left > 0 ? "省下 ¥" + formatPrice(left) : "刚好用完预算");
+    }
+
+    if (spicyCap === 0) {
+      reasons.push("完全不辣");
+    } else if (d.spicy === spicyCap) {
+      reasons.push(SPICY_NAMES[d.spicy] + "正好");
+    } else {
+      reasons.push(d.spicy === 0 ? "不辣" : SPICY_NAMES[d.spicy]);
+    }
+
+    reasons = reasons.slice(0, 3);
+
+    return (
+      '<div class="rec-card" data-first="' + (i === 0 ? "true" : "false") + '">' +
+        '<div class="rec-rank">' + (i === 0 ? "就它了" : "备选 " + i) + "</div>" +
+        '<div class="rec-top">' +
+          "<div>" +
+            '<div class="rec-name">' + esc(d.name) + "</div>" +
+            '<div class="rec-where">' + esc(d.canteen) + (d.win ? " · " + esc(d.win) : "") + " · " + esc(d.kind) + "</div>" +
+          "</div>" +
+          '<div class="rec-price">' + formatPrice(d.price) + "</div>" +
+        "</div>" +
+        '<div class="rec-reasons">' + reasons.map(function (r) {
+          return '<span class="reason">' + esc(r) + "</span>";
+        }).join("") + "</div>" +
+      "</div>"
+    );
+  }
+
+  /* ================= 转盘 ================= */
+  var WHEEL_LIMIT = 12;
+  var WHEEL_FONT = '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  var WHEEL_COLORS = [
+    { fill: "#007AFF", text: "#FFFFFF" },
+    { fill: "#EDEDF2", text: "#1C1C1E" },
+    { fill: "#5E5CE6", text: "#FFFFFF" },
+    { fill: "#EDEDF2", text: "#1C1C1E" }
+  ];
+
+  var wheelSegs = [];
+  var wheelAngle = 0;
+  var wheelSpinning = false;
+
+  function shuffleArr(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function drawWheel() {
+    var c = el("wheelCanvas");
+    if (!c) return;
+
+    var dpr = window.devicePixelRatio || 1;
+    var size = Math.round(c.clientWidth) || 280;
+    if (c.width !== Math.round(size * dpr)) {
+      c.width = Math.round(size * dpr);
+      c.height = Math.round(size * dpr);
+    }
+
+    var ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    var cx = size / 2;
+    var cy = size / 2;
+    var r = size / 2 - 8;
+    var n = wheelSegs.length;
+
+    if (n === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#F2F2F7";
+      ctx.fill();
+      ctx.strokeStyle = "#E5E5EA";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#8E8E93";
+      ctx.font = "500 14px " + WHEEL_FONT;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("先加几道菜", cx, cy);
+      return;
+    }
+
+    var arc = Math.PI * 2 / n;
+    var fontSize = n <= 6 ? 15 : (n <= 9 ? 13 : 11);
+    var maxChars = n <= 6 ? 8 : (n <= 9 ? 7 : 6);
+
+    for (var i = 0; i < n; i++) {
+      var start = wheelAngle + i * arc;
+      var col = WHEEL_COLORS[i % WHEEL_COLORS.length];
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, start + arc);
+      ctx.closePath();
+      ctx.fillStyle = col.fill;
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + arc / 2);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = col.text;
+      ctx.font = "600 " + fontSize + "px " + WHEEL_FONT;
+      var label = wheelSegs[i].name;
+      if (label.length > maxChars) label = label.slice(0, maxChars - 1) + "…";
+      ctx.fillText(label, r - 14, 0);
+      ctx.restore();
+    }
+  }
+
+  function spinWheel() {
+    if (wheelSpinning) return;
+    if (wheelSegs.length === 0) {
+      toast(el("noticeWheel"), "warn", "转盘还是空的，先在下面加几道菜。");
+      return;
+    }
+
+    wheelSpinning = true;
+    el("btnSpin").disabled = true;
+    el("wheelResult").innerHTML = '<div class="wheel-result-sub">转起来了…</div>';
+
+    var startAngle = wheelAngle;
+    var delta = (5 + Math.random() * 3) * Math.PI * 2 + Math.random() * Math.PI * 2;
+    var duration = 4200;
+    var t0 = performance.now();
+
+    function frame(now) {
+      var p = Math.min(1, (now - t0) / duration);
+      var eased = 1 - Math.pow(1 - p, 4);
+      wheelAngle = startAngle + delta * eased;
+      drawWheel();
+
+      if (p < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        wheelAngle = startAngle + delta;
+        drawWheel();
+        wheelSpinning = false;
+        el("btnSpin").disabled = false;
+        showWheelResult();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function showWheelResult() {
+    var n = wheelSegs.length;
+    if (n === 0) return;
+
+    /* 指针在正上方（-90°），反推落在哪一段 */
+    var arc = Math.PI * 2 / n;
+    var norm = ((-Math.PI / 2 - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    var idx = Math.floor(norm / arc) % n;
+    var win = wheelSegs[idx];
+
+    var sub = win.canteen || "自己加的";
+    if (win.price) sub += " · ¥" + formatPrice(win.price);
+
+    el("wheelResult").innerHTML =
+      '<div class="wheel-result-name">' + esc(win.name) + "</div>" +
+      '<div class="wheel-result-sub">' + esc(sub) + "</div>";
+  }
+
+  function resetWheelResult() {
+    el("wheelResult").innerHTML = '<div class="wheel-result-sub">点下面的按钮开始</div>';
+  }
+
+  function renderWheelTags() {
+    el("wheelCount").textContent = wheelSegs.length + " / " + WHEEL_LIMIT;
+    var box = el("wheelTags");
+    if (wheelSegs.length === 0) {
+      box.innerHTML = '<div class="card-hint">转盘空的，先加几道菜。</div>';
+      return;
+    }
+    box.innerHTML = wheelSegs.map(function (s, i) {
+      return '<span class="wheel-tag">' + esc(s.name) +
+        '<button type="button" data-widx="' + i + '" title="移除">×</button></span>';
+    }).join("");
+  }
+
+  function renderWheelPicker() {
+    var box = el("wheelPicker");
+    if (!box) return;
+
+    if (dishes.length === 0) {
+      box.innerHTML = '<div class="card-hint" style="padding:16px 12px">菜单还是空的，先去「录入」加菜。</div>';
+      return;
+    }
+
+    var q = (el("wheelSearch").value || "").trim().toLowerCase();
+    var onWheel = {};
+    wheelSegs.forEach(function (s) { onWheel[s.name] = true; });
+
+    var list = dishes.filter(function (d) {
+      if (!q) return true;
+      return (d.name + " " + d.canteen + " " + d.kind).toLowerCase().indexOf(q) >= 0;
+    });
+
+    if (list.length === 0) {
+      box.innerHTML = '<div class="card-hint" style="padding:16px 12px">没有匹配的菜。</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(function (d) {
+      var added = !!onWheel[d.name];
+      return (
+        '<div class="picker-row">' +
+          '<span class="picker-name">' + esc(d.name) + "</span>" +
+          '<span class="picker-meta">' + esc(d.canteen) + " · ¥" + formatPrice(d.price) + "</span>" +
+          '<button type="button" class="picker-add" data-add="' + esc(d.name) + '"' + (added ? " disabled" : "") + ">" +
+            (added ? "已加入" : "加入") +
+          "</button>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function addToWheel(seg) {
+    if (wheelSegs.length >= WHEEL_LIMIT) {
+      toast(el("noticeWheel"), "warn", "转盘最多放 " + WHEEL_LIMIT + " 项，先删一个。");
+      return;
+    }
+    if (wheelSegs.some(function (s) { return s.name === seg.name; })) {
+      toast(el("noticeWheel"), "warn", "「" + seg.name + "」已经在转盘上了。");
+      return;
+    }
+    wheelSegs.push(seg);
+    resetWheelResult();
+    renderWheelTags();
+    renderWheelPicker();
+    drawWheel();
+  }
+
+  function fillWheel(limit) {
+    var onWheel = {};
+    wheelSegs.forEach(function (s) { onWheel[s.name] = true; });
+    var pool = shuffleArr(dishes.filter(function (d) { return !onWheel[d.name]; }));
+
+    var added = 0;
+    for (var i = 0; i < pool.length && wheelSegs.length < limit; i++) {
+      wheelSegs.push({ name: pool[i].name, canteen: pool[i].canteen, price: pool[i].price });
+      added++;
+    }
+    resetWheelResult();
+    renderWheelTags();
+    renderWheelPicker();
+    drawWheel();
+    return added;
+  }
+
+  function ensureWheelFilled() {
+    if (wheelSegs.length > 0 || dishes.length === 0) return;
+    var added = fillWheel(Math.min(8, WHEEL_LIMIT));
+    if (added > 0) {
+      toast(el("noticeWheel"), "ok", "已从菜单随机放入 " + added + " 道菜，可以自己增删。");
+    }
+  }
+
+  /* ================= 摇一摇 ================= */
+  var lastShake = 0;
+
+  function setupShake() {
+    var btn = el("btnArmShake");
+    if (!window.DeviceMotionEvent) {
+      btn.style.display = "none";
+      return;
+    }
+
+    var started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      window.addEventListener("devicemotion", function (e) {
+        var a = e.accelerationIncludingGravity;
+        if (!a) return;
+        var mag = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0);
+        if (mag > 32 && Date.now() - lastShake > 1200) {
+          lastShake = Date.now();
+          if (currentView === "recommend") runRecommend();
+        }
+      });
+      btn.textContent = "摇一摇已开启";
+      btn.disabled = true;
+      toast(el("noticeRec"), "ok", "摇一摇已开启，摇一下手机就换一批。");
+    }
+
+    btn.addEventListener("click", function () {
+      if (typeof DeviceMotionEvent.requestPermission === "function") {
+        DeviceMotionEvent.requestPermission().then(function (state) {
+          if (state === "granted") start();
+          else toast(el("noticeRec"), "warn", "没拿到传感器权限，用「换一批」也一样。");
+        }).catch(function () {
+          toast(el("noticeRec"), "warn", "这个环境不支持摇一摇，用「换一批」就好。");
+        });
+      } else {
+        start();
+      }
+    });
+  }
+
+  /* ================= 拍照识别 ================= */
+  var AI_STORE = "chisha.ai.v1";
+  var aiCfg = { base: "https://api.openai.com/v1", key: "", model: "gpt-4o-mini" };
+  var menuImage = null;
+  var dishImage = null;
+  var menuCandidates = [];
+  var aiBusy = false;
+
+  var MENU_PROMPT = [
+    "这是一张食堂菜单或菜牌的照片，请识别出照片上所有可以点的菜品。",
+    "只输出一个 JSON 数组，每项格式：{\"name\":\"菜名\",\"price\":12.5,\"spicy\":0,\"kind\":\"荤菜\"}",
+    "name 用照片上的中文菜名，去掉编号、价格和多余符号。",
+    "price 只写数字，单位元；照片上没有标价就写 0。",
+    "spicy 是辣度：0 不辣、1 微辣、2 中辣、3 重辣；看不出来写 0。",
+    "kind 从 荤菜、素菜、主食、汤、小吃 里选最接近的一个。",
+    "不要输出任何解释文字。"
+  ].join("\n");
+
+  var DISH_PROMPT = [
+    "这是一张食堂菜品的照片，请估算这一份菜的热量和营养。",
+    "只输出一个 JSON 对象：{\"name\":\"菜名\",\"kcal\":520,\"protein\":28,\"fat\":18,\"carb\":60,\"portion\":\"约 350 克\",\"note\":\"一句话判断依据\"}",
+    "kcal 是这一份的总热量，整数千卡；protein、fat、carb 单位是克。",
+    "看不出具体是什么菜时，按最接近的常见食堂菜估算，并在 note 里说明是推测。",
+    "不要输出任何解释文字。"
+  ].join("\n");
+
+  function loadAi() {
+    try {
+      var raw = localStorage.getItem(AI_STORE);
+      var o = raw ? JSON.parse(raw) : null;
+      if (o && typeof o === "object") {
+        aiCfg.base = String(o.base || aiCfg.base);
+        aiCfg.key = String(o.key || "");
+        aiCfg.model = String(o.model || aiCfg.model);
+      }
+    } catch (e) {
+      /* 存储不可用时用默认值 */
+    }
+  }
+
+  function saveAi() {
+    try {
+      localStorage.setItem(AI_STORE, JSON.stringify(aiCfg));
+    } catch (e) {
+      /* 存不下就只在本次会话生效 */
+    }
+  }
+
+  function readAi() {
+    var base = el("aiBase").value.trim();
+    var key = el("aiKey").value.trim();
+    var model = el("aiModel").value.trim();
+    aiCfg.base = base || "https://api.openai.com/v1";
+    aiCfg.key = key;
+    aiCfg.model = model || "gpt-4o-mini";
+  }
+
+  function hasKey() { return !!aiCfg.key; }
+
+  function refreshAiGate() {
+    var ready = hasKey();
+    el("menuGuide").hidden = ready;
+    el("dishGuide").hidden = ready;
+    el("btnMenuRecognize").disabled = !ready || !menuImage;
+    el("btnDishCalc").disabled = !ready || !dishImage;
+  }
+
+  /* 压缩到长边 1280，减少上传体积 */
+  function fileToDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var raw = String(reader.result);
+        var img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth;
+          var h = img.naturalHeight;
+          if (!w || !h) { resolve(raw); return; }
+          var scale = Math.min(1, 1280 / Math.max(w, h));
+          if (scale >= 1 && raw.length < 900000) { resolve(raw); return; }
+          var cv = document.createElement("canvas");
+          cv.width = Math.round(w * scale);
+          cv.height = Math.round(h * scale);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          try { resolve(cv.toDataURL("image/jpeg", 0.85)); }
+          catch (e) { resolve(raw); }
+        };
+        img.onerror = function () { resolve(raw); };
+        img.src = raw;
+      };
+      reader.onerror = function () { reject(new Error("read")); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function askAi(prompt, dataUrl, opts) {
+    return requestAi(prompt, dataUrl, opts).catch(function (err) {
+      if (!err || !err.retryable) throw err;
+      return new Promise(function (resolve) { setTimeout(resolve, 1200); }).then(function () {
+        return requestAi(prompt, dataUrl, opts);
+      });
+    });
+  }
+
+  function requestAi(prompt, dataUrl, opts) {
+    if (!aiCfg.key) return Promise.reject(new Error("NO_KEY"));
+    if (!/^https?:\/\//i.test(aiCfg.base)) {
+      return Promise.reject(new Error("接口地址要以 http:// 或 https:// 开头。"));
+    }
+
+    var cfg = opts || {};
+    var timeoutMs = cfg.timeoutMs || 75000;
+
+    var content = [{ type: "text", text: prompt }];
+    if (dataUrl) content.push({ type: "image_url", image_url: { url: dataUrl } });
+
+    var url = aiCfg.base.replace(/\/+$/, "");
+    if (!/\/chat\/completions$/i.test(url)) url += "/chat/completions";
+
+    var body = {
+      model: aiCfg.model,
+      messages: [
+        { role: "system", content: "你是食堂菜品识别助手，只输出 JSON，不输出 Markdown 代码块和解释文字。" },
+        { role: "user", content: content }
+      ]
+    };
+    if (cfg.maxTokens) body.max_tokens = cfg.maxTokens;
+
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + aiCfg.key
+      },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) {
+          var detail = t;
+          try {
+            var j = JSON.parse(t);
+            detail = (j.error && (j.error.message || j.error.type)) || t;
+          } catch (e) { /* 不是 JSON 就用原文 */ }
+          var err = new Error("接口返回 " + res.status + "：" + cleanDetail(detail));
+          err.retryable = res.status === 429 || res.status === 503;
+          throw err;
+        }
+        var data;
+        try { data = JSON.parse(t); }
+        catch (e) { throw new Error("接口返回的不是 JSON，检查「接口地址」是否填到了 /v1。"); }
+        var msg = data.choices && data.choices[0] && data.choices[0].message;
+        var text = msg ? msg.content : "";
+        if (Array.isArray(text)) {
+          text = text.map(function (p) { return p.text || ""; }).join("");
+        }
+        if (!text) throw new Error("模型没有返回内容。");
+        return String(text);
+      });
+    }, function (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("等了 " + Math.round(timeoutMs / 1000) + " 秒还没回应。这个模型可能太慢或在排队，换一个更快的多模态模型再试。");
+      }
+      throw new Error("连不上接口：检查网络、接口地址，以及服务商是否允许浏览器直接调用（CORS）。");
+    }).then(function (text) {
+      if (timer) clearTimeout(timer);
+      return text;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  /* 从模型回复里抠出第一段完整 JSON */
+  function extractJson(text) {
+    var t = String(text).replace(/```json/gi, "```").trim();
+    var fence = t.match(/```([\s\S]*?)```/);
+    if (fence) t = fence[1].trim();
+
+    var start = t.search(/[[{]/);
+    if (start < 0) throw new Error("没认出结构化结果，换一张更清楚的照片试试。");
+
+    var openCh = t[start];
+    var closeCh = openCh === "[" ? "]" : "}";
+    var depth = 0;
+    var inStr = false;
+    var escaped = false;
+
+    for (var i = start; i < t.length; i++) {
+      var c = t[i];
+      if (inStr) {
+        if (escaped) escaped = false;
+        else if (c === "\\") escaped = true;
+        else if (c === "\"") inStr = false;
+        continue;
+      }
+      if (c === "\"") inStr = true;
+      else if (c === openCh) depth++;
+      else if (c === closeCh) {
+        depth--;
+        if (depth === 0) return JSON.parse(t.slice(start, i + 1));
+      }
+    }
+    throw new Error("识别结果不完整，换一张更清楚的照片试试。");
+  }
+
+  /* 服务端错误原文可能是一整页 HTML，压成一行短文本 */
+  function cleanDetail(s) {
+    return String(s).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+  }
+
+  function aiError(notice, err) {
+    var msg = err && err.message ? err.message : "识别失败，稍后再试。";
+    var raw = msg.replace(/^接口返回 \d+：/, "");
+
+    if (msg === "NO_KEY") {
+      msg = "还没有填 API Key。";
+    } else if (/接口返回 429|overloaded|rate limit/i.test(msg)) {
+      msg = "服务商忙不过来（429 过载 / 限流），等几秒再点一次「识别」。\n服务端原文：" + raw;
+    } else if (/接口返回 401|invalid api key|unauthorized/i.test(msg)) {
+      msg = "API Key 无效或没权限（401）：" + raw + "\n检查 Key 是否复制完整、是否还有效。";
+    } else if (/接口返回 404/i.test(msg)) {
+      msg = "接口地址或模型名不对（404）：" + raw +
+        "\n地址填到 /v1 为止；模型名可点「可用模型」查账户实际支持的名字。";
+    } else if (/接口返回 400/i.test(msg)) {
+      msg = "请求被服务商拒绝（400）：" + raw + "\n常见原因是这个模型不支持看图，或参数不被接受。";
+    }
+    toast(notice, "err", msg);
+  }
+
+  function openShot(inputId, capture) {
+    var input = el(inputId);
+    if (capture) input.setAttribute("capture", "environment");
+    else input.removeAttribute("capture");
+    input.click();
+  }
+
+  function onShot(e, which) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    var isMenu = which === "menu";
+    var notice = el(isMenu ? "noticeMenu" : "noticeDish");
+
+    if (!/^image\//.test(file.type)) {
+      toast(notice, "err", "请选一张图片。");
+      return;
+    }
+
+    toast(notice, "ok", "照片已加载，可以开始识别了。");
+    fileToDataUrl(file).then(function (dataUrl) {
+      if (isMenu) {
+        menuImage = dataUrl;
+        menuCandidates = [];
+        el("menuShot").src = dataUrl;
+        el("menuShot").hidden = false;
+        el("menuShotEmpty").hidden = true;
+        el("menuResult").innerHTML = "";
+        el("btnMenuRecognize").textContent = "开始识别";
+      } else {
+        dishImage = dataUrl;
+        el("dishShot").src = dataUrl;
+        el("dishShot").hidden = false;
+        el("dishShotEmpty").hidden = true;
+        el("dishResult").innerHTML = "";
+        el("btnDishCalc").textContent = "估算热量";
+      }
+      refreshAiGate();
+    }).catch(function () {
+      toast(notice, "err", "这张图读不出来，换一张试试。");
+    });
+  }
+
+  function normalizeCandidates(arr) {
+    return arr.slice(0, 50).map(function (raw) {
+      if (!raw || typeof raw !== "object") return null;
+
+      var name = String(raw.name || raw["菜名"] || raw.dish || "").trim();
+      if (!name) return null;
+
+      var p = raw.price != null ? raw.price : raw["价格"];
+      var price = parseFloat(String(p == null ? "" : p).replace(/[^\d.]/g, ""));
+
+      var kind = String(raw.kind || raw["类型"] || "荤菜").trim();
+      if (["荤菜", "素菜", "主食", "汤", "小吃"].indexOf(kind) < 0) kind = "荤菜";
+
+      return {
+        name: name,
+        price: isFinite(price) && price > 0 ? price : 0,
+        spicy: parseSpicy(raw.spicy == null ? raw["辣度"] : raw.spicy),
+        kind: kind,
+        checked: true
+      };
+    }).filter(Boolean);
+  }
+
+  function renderCandidates() {
+    var box = el("menuResult");
+    var rows = menuCandidates.map(function (c, i) {
+      var spicy = c.spicy > 0
+        ? '<span class="tag tag-spicy">' + SPICY_NAMES[c.spicy] + "</span>"
+        : '<span class="tag">不辣</span>';
+      var price = c.price > 0 ? "¥" + formatPrice(c.price) : "未标价";
+      return (
+        '<label class="cand-row">' +
+          '<input type="checkbox" data-ci="' + i + '"' + (c.checked ? " checked" : "") + ">" +
+          '<div class="cand-main">' +
+            '<div class="cand-name">' + esc(c.name) + "</div>" +
+            '<div class="cand-meta">' + price + " · " + esc(c.kind) + "</div>" +
+          "</div>" +
+          '<div class="cand-tag">' + spicy + "</div>" +
+        "</label>"
+      );
+    }).join("");
+
+    var n = menuCandidates.filter(function (c) { return c.checked; }).length;
+
+    box.innerHTML =
+      '<div class="cand-head">识别到 ' + menuCandidates.length + " 道菜，勾掉不对的再导入</div>" +
+      '<div class="cand-list">' + rows + "</div>" +
+      '<div class="actions">' +
+        '<button class="btn btn-primary btn-block" id="btnMenuImport"' + (n ? "" : " disabled") + ">导入选中的 " + n + " 道</button>" +
+      "</div>";
+  }
+
+  function updateImportBtn() {
+    var btn = el("btnMenuImport");
+    if (!btn) return;
+    var n = menuCandidates.filter(function (c) { return c.checked; }).length;
+    btn.textContent = n ? "导入选中的 " + n + " 道" : "先勾选要导入的菜";
+    btn.disabled = n === 0;
+  }
+
+  function importCandidates() {
+    var picked = menuCandidates.filter(function (c) { return c.checked; });
+    if (!picked.length) {
+      toast(el("noticeMenu"), "warn", "先勾选要导入的菜。");
+      return;
+    }
+
+    var canteen = el("camCanteen").value.trim() || "一食堂";
+    var win = el("camWindow").value.trim();
+
+    /* 同食堂同窗口同菜名视为同一道菜，避免重复导入 */
+    var existing = {};
+    dishes.forEach(function (d) {
+      existing[d.canteen + "|" + d.win + "|" + d.name] = true;
+    });
+
+    var added = 0;
+    var skipped = 0;
+
+    picked.forEach(function (c) {
+      var key = canteen + "|" + win + "|" + c.name;
+      if (existing[key]) { skipped++; return; }
+
+      var dish = normalizeDish({
+        canteen: canteen,
+        win: win,
+        name: c.name,
+        price: c.price,
+        spicy: c.spicy,
+        walkMin: 6,
+        serveMin: 5,
+        kind: c.kind
+      });
+      if (!dish) return;
+      existing[key] = true;
+      dishes.push(dish);
+      added++;
+    });
+
+    if (added > 0) {
+      save();
+      render();
+    }
+
+    var where = canteen + (win ? " · " + win : "");
+    var summary = added > 0
+      ? "已导入 " + added + " 道到「" + where + "」" + (skipped ? "，另有 " + skipped + " 道已存在已跳过" : "")
+      : "这 " + skipped + " 道在「" + where + "」里已经有了";
+
+    toast(el("noticeMenu"), added > 0 ? "ok" : "warn", summary + "。");
+
+    /* 导入后清空候选，防止再点一次造成重复 */
+    menuCandidates = [];
+    el("menuResult").innerHTML =
+      '<div class="empty"><strong>' + esc(summary) + "</strong>" +
+      "要继续加菜，重新拍一张菜牌或点「重新识别」。</div>";
+  }
+
+  /* 按钮上跑秒表，避免长时间等待看起来像卡死 */
+  function startWait(btn, label) {
+    var t0 = Date.now();
+    btn.textContent = label + " 0s";
+    var id = setInterval(function () {
+      btn.textContent = label + " " + Math.round((Date.now() - t0) / 1000) + "s";
+    }, 500);
+    return function () { clearInterval(id); };
+  }
+
+  function recognizeMenu() {
+    readAi();
+    if (!hasKey()) {
+      toast(el("noticeMenu"), "warn", "先在下面「识别设置」里填 API Key。");
+      return;
+    }
+    if (!menuImage) {
+      toast(el("noticeMenu"), "warn", "先拍一张菜牌照片。");
+      return;
+    }
+    if (aiBusy) return;
+
+    aiBusy = true;
+    var btn = el("btnMenuRecognize");
+    btn.disabled = true;
+    var stopWait = startWait(btn, "识别中");
+    toast(el("noticeMenu"), null, "");
+
+    askAi(MENU_PROMPT, menuImage, { maxTokens: 1500, timeoutMs: 75000 }).then(function (text) {
+      var data = extractJson(text);
+      var arr = Array.isArray(data) ? data : (data.dishes || data.items || data.list || []);
+      menuCandidates = normalizeCandidates(arr);
+      if (!menuCandidates.length) throw new Error("没认出菜品，换一张正对菜牌、字迹清楚的照片试试。");
+      renderCandidates();
+      toast(el("noticeMenu"), "ok", "识别到 " + menuCandidates.length + " 道菜，核对一下再导入。");
+    }).catch(function (err) {
+      aiError(el("noticeMenu"), err);
+    }).then(function () {
+      stopWait();
+      aiBusy = false;
+      btn.textContent = "重新识别";
+      btn.disabled = false;
+      refreshAiGate();
+    });
+  }
+
+  function renderCalorie(d) {
+    var rawKcal = d.kcal != null ? d.kcal : d["热量"];
+    var kcal = Math.round(Number(rawKcal));
+    if (!isFinite(kcal) || kcal <= 0) throw new Error("没算出热量，换一张更清楚的照片试试。");
+
+    var name = String(d.name || d["菜名"] || "这道菜").trim();
+    var portion = String(d.portion || d["份量"] || "").trim();
+    var note = String(d.note || d["说明"] || "").trim();
+
+    function gram(v) {
+      var n = Number(v);
+      return isFinite(n) && n > 0 ? (Math.round(n * 10) / 10) + " g" : "—";
+    }
+
+    el("dishResult").innerHTML =
+      '<div class="calorie">' +
+        '<div class="calorie-top">' +
+          "<div>" +
+            '<div class="calorie-name">' + esc(name) + "</div>" +
+            (portion ? '<div class="calorie-portion">' + esc(portion) + "</div>" : "") +
+          "</div>" +
+          '<div class="calorie-kcal"><b>' + kcal + "</b><span>千卡</span></div>" +
+        "</div>" +
+        '<div class="calorie-grid">' +
+          '<div class="metric"><b>' + gram(d.protein != null ? d.protein : d["蛋白质"]) + "</b><span>蛋白质</span></div>" +
+          '<div class="metric"><b>' + gram(d.fat != null ? d.fat : d["脂肪"]) + "</b><span>脂肪</span></div>" +
+          '<div class="metric"><b>' + gram(d.carb != null ? d.carb : d["碳水"]) + "</b><span>碳水</span></div>" +
+        "</div>" +
+        (note ? '<p class="calorie-note">' + esc(note) + "</p>" : "") +
+        '<p class="calorie-note">模型估算，仅供参考：食堂实际用油和分量会让数值浮动。</p>' +
+      "</div>";
+  }
+
+  function calcCalories() {
+    readAi();
+    if (!hasKey()) {
+      toast(el("noticeDish"), "warn", "先在下面「识别设置」里填 API Key。");
+      return;
+    }
+    if (!dishImage) {
+      toast(el("noticeDish"), "warn", "先拍一张菜品照片。");
+      return;
+    }
+    if (aiBusy) return;
+
+    aiBusy = true;
+    var btn = el("btnDishCalc");
+    btn.disabled = true;
+    var stopWait = startWait(btn, "估算中");
+    toast(el("noticeDish"), null, "");
+
+    askAi(DISH_PROMPT, dishImage, { maxTokens: 600, timeoutMs: 75000 }).then(function (text) {
+      var d = extractJson(text);
+      if (Array.isArray(d)) d = d[0] || {};
+      renderCalorie(d);
+      toast(el("noticeDish"), "ok", "估算完成，数值仅供参考。");
+    }).catch(function (err) {
+      aiError(el("noticeDish"), err);
+    }).then(function () {
+      stopWait();
+      aiBusy = false;
+      btn.textContent = "重新估算";
+      btn.disabled = false;
+      refreshAiGate();
+    });
+  }
+
+  function testAi() {
+    readAi();
+    if (!hasKey()) {
+      toast(el("noticeAi"), "warn", "先填 API Key。");
+      return;
+    }
+
+    var btn = el("btnTestAi");
+    btn.disabled = true;
+    var stopWait = startWait(btn, "测试中");
+    toast(el("noticeAi"), null, "");
+
+    askAi("只回复两个字：可以", null, { maxTokens: 24, timeoutMs: 30000 }).then(function (text) {
+      saveAi();
+      refreshAiGate();
+      toast(el("noticeAi"), "ok", "连接正常，模型回了：" + String(text).trim().slice(0, 30));
+    }).catch(function (err) {
+      aiError(el("noticeAi"), err);
+    }).then(function () {
+      stopWait();
+      btn.disabled = false;
+      btn.textContent = "测试连接";
+    });
+  }
+
+  function renderModelList(ids) {
+    var vision = /vision|vl|kimi|gpt-4|gpt-5|gemini|claude|qwen|glm|internvl/i;
+    var sorted = ids.slice().sort(function (a, b) {
+      return (vision.test(b) ? 1 : 0) - (vision.test(a) ? 1 : 0);
+    }).slice(0, 40);
+
+    el("modelList").innerHTML = sorted.map(function (id) {
+      return '<button class="chip" type="button" data-model="' + esc(id) + '">' + esc(id) + "</button>";
+    }).join("");
+  }
+
+  function listModels() {
+    readAi();
+    if (!hasKey()) {
+      toast(el("noticeAi"), "warn", "先填 API Key，再用它查可用模型。");
+      return;
+    }
+
+    var base = aiCfg.base.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "");
+    var btn = el("btnListModels");
+    btn.disabled = true;
+    btn.textContent = "查询中…";
+    toast(el("noticeAi"), null, "");
+
+    fetch(base + "/models", {
+      headers: { Authorization: "Bearer " + aiCfg.key }
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) {
+          var detail = t;
+          try {
+            var j = JSON.parse(t);
+            detail = (j.error && (j.error.message || j.error.type)) || t;
+          } catch (e) { /* 保留原文 */ }
+          throw new Error("接口返回 " + res.status + "：" + cleanDetail(detail));
+        }
+        var data;
+        try { data = JSON.parse(t); }
+        catch (e) { throw new Error("模型列表接口返回的不是 JSON。"); }
+        var arr = data.data || data.models || [];
+        var ids = arr.map(function (m) {
+          return typeof m === "string" ? m : String(m.id || m.name || "");
+        }).filter(Boolean);
+        if (!ids.length) throw new Error("这个 Key 没有返回可用模型。");
+        renderModelList(ids);
+        toast(el("noticeAi"), "ok", "查到 " + ids.length + " 个模型，点一个就填进「模型」里。");
+      });
+    }).catch(function (err) {
+      aiError(el("noticeAi"), err);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "可用模型";
+    });
+  }
+
+  function bindPhoto() {
+    loadAi();
+    el("aiBase").value = aiCfg.base;
+    el("aiKey").value = aiCfg.key;
+    el("aiModel").value = aiCfg.model;
+    refreshAiGate();
+
+    Array.prototype.forEach.call(document.querySelectorAll(".tab[data-cam]"), function (tab) {
+      tab.addEventListener("click", function () {
+        var mode = tab.dataset.cam;
+        Array.prototype.forEach.call(document.querySelectorAll(".tab[data-cam]"), function (t) {
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        el("panelCamMenu").hidden = mode !== "menu";
+        el("panelCamDish").hidden = mode !== "dish";
+      });
+    });
+
+    el("btnMenuCapture").addEventListener("click", function () { openShot("menuShotInput", true); });
+    el("btnMenuPick").addEventListener("click", function () { openShot("menuShotInput", false); });
+    el("btnDishCapture").addEventListener("click", function () { openShot("dishShotInput", true); });
+    el("btnDishPick").addEventListener("click", function () { openShot("dishShotInput", false); });
+
+    el("menuShotInput").addEventListener("change", function (e) { onShot(e, "menu"); });
+    el("dishShotInput").addEventListener("change", function (e) { onShot(e, "dish"); });
+
+    el("btnMenuRecognize").addEventListener("click", recognizeMenu);
+    el("btnDishCalc").addEventListener("click", calcCalories);
+
+    el("btnSaveAi").addEventListener("click", function () {
+      readAi();
+      saveAi();
+      refreshAiGate();
+      toast(el("noticeAi"), "ok", "设置已保存在本机浏览器。");
+    });
+
+    el("btnTestAi").addEventListener("click", testAi);
+    el("btnListModels").addEventListener("click", listModels);
+
+    el("modelList").addEventListener("click", function (e) {
+      var chip = e.target.closest("[data-model]");
+      if (!chip) return;
+      el("aiModel").value = chip.dataset.model;
+      readAi();
+      saveAi();
+      toast(el("noticeAi"), "ok", "已填入模型 " + chip.dataset.model + "，可以点「测试连接」验证。");
+    });
+
+    el("menuResult").addEventListener("change", function (e) {
+      var box = e.target.closest("[data-ci]");
+      if (!box) return;
+      var i = Number(box.dataset.ci);
+      if (menuCandidates[i]) menuCandidates[i].checked = box.checked;
+      updateImportBtn();
+    });
+
+    el("menuResult").addEventListener("click", function (e) {
+      if (e.target.closest("#btnMenuImport")) importCandidates();
+    });
+
+    el("viewPhoto").addEventListener("click", function (e) {
+      if (!e.target.closest("[data-go-ai]")) return;
+      el("aiKey").scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () { el("aiKey").focus(); }, 260);
+    });
+  }
+
+  /* ================= 视图事件 ================= */
+  function bindViews() {
+    Array.prototype.forEach.call(document.querySelectorAll(".viewtab"), function (t) {
+      t.addEventListener("click", function () { switchView(t.dataset.view); });
+    });
+
+    bindChips("chipTime", runRecommend);
+    bindChips("chipBudget", runRecommend);
+    bindChips("chipSpicy", runRecommend);
+    bindChips("chipKind", runRecommend);
+
+    el("btnShuffle").addEventListener("click", runRecommend);
+    el("btnSpin").addEventListener("click", spinWheel);
+
+    el("btnFillWheel").addEventListener("click", function () {
+      if (dishes.length === 0) {
+        toast(el("noticeWheel"), "warn", "菜单是空的，先去「录入」加菜。");
+        return;
+      }
+      var added = fillWheel(WHEEL_LIMIT);
+      toast(el("noticeWheel"), added > 0 ? "ok" : "warn",
+        added > 0 ? "又加了 " + added + " 道菜。" : "菜单里的菜都已经在转盘上了。");
+    });
+
+    el("btnClearWheel").addEventListener("click", function () {
+      if (wheelSegs.length === 0) return;
+      wheelSegs = [];
+      resetWheelResult();
+      renderWheelTags();
+      renderWheelPicker();
+      drawWheel();
+    });
+
+    el("wheelTags").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-widx]");
+      if (!btn) return;
+      wheelSegs.splice(Number(btn.dataset.widx), 1);
+      resetWheelResult();
+      renderWheelTags();
+      renderWheelPicker();
+      drawWheel();
+    });
+
+    el("wheelPicker").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-add]");
+      if (!btn) return;
+      var name = btn.dataset.add;
+      var dish = dishes.filter(function (d) { return d.name === name; })[0];
+      if (dish) addToWheel({ name: dish.name, canteen: dish.canteen, price: dish.price });
+    });
+
+    el("wheelSearch").addEventListener("input", renderWheelPicker);
+
+    function addCustom() {
+      var v = el("wheelCustom").value.trim();
+      if (!v) return;
+      addToWheel({ name: v, canteen: "", price: 0 });
+      if (wheelSegs.some(function (s) { return s.name === v; })) el("wheelCustom").value = "";
+    }
+    el("btnAddCustom").addEventListener("click", addCustom);
+    el("wheelCustom").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); addCustom(); }
+    });
+
+    window.addEventListener("resize", function () {
+      if (currentView === "wheel") drawWheel();
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  dishes = load().map(normalizeDish).filter(Boolean);
+  bind();
+  bindViews();
+  bindPhoto();
+  bindSync();
+  render();
+  setSpicy(0);
+  setupShake();
+  checkSyncLink();
+})();
+</script>
+</body>
+</html>
